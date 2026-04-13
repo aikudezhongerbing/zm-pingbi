@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>醉美评比 · 匿名评分</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', '微软雅黑', system-ui, sans-serif; background: #f5f7fc; color: #1e293b; padding: 16px 12px 40px; min-height: 100vh; }
+        .app-container { max-width: 1200px; margin: 0 auto; }
+        .header { margin-bottom: 16px; }
+        .header h1 { font-size: 1.9rem; font-weight: 600; background: linear-gradient(135deg, #0b3b5c 0%, #1a5f7a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; display: inline-block; margin-right: 12px; }
+        .badge { background: #e6f0ff; color: #0b3b5c; padding: 4px 12px; border-radius: 30px; font-size: 0.8rem; font-weight: 500; }
+        .subtitle { color: #475569; margin-top: 6px; font-size: 0.95rem; border-left: 4px solid #2c7da0; padding-left: 14px; }
+        .round-bar { background: white; border-radius: 48px; padding: 10px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 20px 0 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); border: 1px solid #e2e8f0; }
+        .round-label { font-weight: 600; color: #0b3b5c; display: flex; align-items: center; gap: 6px; }
+        .round-selector select { padding: 8px 24px 8px 12px; border-radius: 30px; border: 1px solid #cbd5e1; background: white; font-size: 0.95rem; min-width: 180px; }
+        .tabs { display: flex; gap: 8px; margin: 16px 0 12px; border-bottom: 1px solid #cbd5e1; padding-bottom: 8px; }
+        .tab-btn { background: transparent; border: none; padding: 10px 22px; font-size: 1.1rem; font-weight: 600; color: #64748b; border-radius: 40px; cursor: pointer; transition: all 0.2s; }
+        .tab-btn.active { background: #0b3b5c; color: white; box-shadow: 0 4px 8px rgba(11,59,92,0.2); }
+        .panel { display: none; }
+        .panel.active { display: block; }
+        .grid-list { display: flex; flex-direction: column; gap: 20px; margin-bottom: 30px; }
+        .score-card { background: white; border-radius: 20px; padding: 18px 16px; box-shadow: 0 6px 14px rgba(0,0,0,0.03); border: 1px solid #e2e8f0; }
+        .card-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+        .card-title { font-size: 1.4rem; font-weight: 700; color: #0b3b5c; }
+        .criteria-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px 12px; margin: 12px 0 8px; }
+        .criteria-item { background: #f8fafc; border-radius: 16px; padding: 12px 14px; border-left: 4px solid; }
+        .criteria-label { font-weight: 600; margin-bottom: 6px; display: flex; justify-content: space-between; }
+        .criteria-desc { font-size: 0.75rem; color: #475569; margin-bottom: 8px; line-height: 1.3; max-height: 60px; overflow-y: auto; }
+        .score-input-area { display: flex; align-items: center; gap: 8px; }
+        .score-input-area input { width: 85px; padding: 8px 10px; border: 1.5px solid #cbd5e1; border-radius: 30px; font-size: 1rem; text-align: center; background: white; }
+        .score-input-area input:focus { border-color: #2c7da0; outline: none; box-shadow: 0 0 0 3px rgba(44,125,160,0.2); }
+        .max-badge { background: #e2e8f0; padding: 4px 10px; border-radius: 30px; font-size: 0.8rem; }
+        .rater-info { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; margin-top: 16px; padding-top: 12px; border-top: 1px dashed #cbd5e1; }
+        .submit-btn { background: #0b3b5c; color: white; border: none; padding: 12px 28px; border-radius: 60px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 8px rgba(11,59,92,0.2); border: 1px solid #1e4e6f; }
+        .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; background: #94a3b8; box-shadow: none; }
+        .rated-badge { background: #e6f7e6; color: #2e7d32; padding: 4px 12px; border-radius: 30px; font-size: 0.8rem; font-weight: 500; display: inline-block; }
+        .results-section { background: white; border-radius: 24px; padding: 18px 18px; box-shadow: 0 8px 18px rgba(0,0,0,0.04); border: 1px solid #e2e8f0; margin-top: 20px; }
+        .section-title { font-size: 1.3rem; font-weight: 700; margin-bottom: 16px; color: #0b3b5c; }
+        .result-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .result-table th { text-align: left; padding: 12px 6px 8px 0; border-bottom: 2px solid #cbd5e1; }
+        .result-table td { padding: 10px 6px 10px 0; border-bottom: 1px solid #e2e8f0; }
+        .avg-score { font-weight: 700; color: #0b3b5c; }
+        .note { color: #64748b; font-size: 0.8rem; margin-top: 12px; }
+        .footer-note { margin-top: 24px; color: #62748c; font-size: 0.8rem; text-align: center; }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header">
+        <h1>🏆 醉美评比 · 匿名评分</h1>
+        <span class="badge">综发〔2026〕01号</span>
+        <div class="subtitle">每人每轮仅可对每个宿舍/部门评分一次 · 无需登录</div>
+    </div>
+
+    <div class="round-bar">
+        <div class="round-label">📅 当前评比轮次</div>
+        <div class="round-selector">
+            <select id="roundSelect"></select>
+        </div>
+        <span style="font-size:0.8rem; color:#64748b; margin-left:auto;">(每轮独立统计)</span>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="dorm">🏠 醉美宿舍</button>
+        <button class="tab-btn" data-tab="dept">📐 醉美部门</button>
+    </div>
+
+    <div id="panel-dorm" class="panel active">
+        <div class="grid-list" id="dorm-list"></div>
+        <div class="results-section">
+            <div class="section-title"><span>📊 本轮宿舍评分结果 (平均分)</span></div>
+            <div id="dorm-result-container"></div>
+        </div>
+    </div>
+
+    <div id="panel-dept" class="panel">
+        <div class="grid-list" id="dept-list"></div>
+        <div class="results-section">
+            <div class="section-title"><span>📈 本轮部门评分结果 (平均分)</span></div>
+            <div id="dept-result-container"></div>
+        </div>
+    </div>
+
+    <div class="footer-note">
+        💡 评分记录绑定本设备，清除浏览器缓存会导致“已评”状态丢失。
+    </div>
+</div>
+
+<script>
+    (function(){
+        const DORM_LIST = ['501','502','203','505','506','507','508','510','512','515'];
+        const DEPT_LIST = ['工程技术部','质检部','安全部','计划合约部','物资设备部','财务部','综合办公室'];
+        const DORM_CRITERIA = [
+            { key: 'safety', label: '🔒 安全合规', max: 20, desc: '无违规电器/私拉电线/危险品；人走断电取卡；设施完好。' },
+            { key: 'env', label: '🧹 环境卫生', max: 50, desc: '地面/床铺/桌面/卫生间整洁；物品有序；节约用水；垃圾清理。' },
+            { key: 'culture', label: '🎭 文化氛围', max: 20, desc: '团结友爱、宿舍公约、布置健康向上。' },
+            { key: 'extra', label: '✨ 附加项', max: 10, desc: '表彰/志愿服务/集体活动（最高10分）' }
+        ];
+        const DEPT_CRITERIA = [
+            { key: 'work', label: '📁 工作质量与效率', max: 50, desc: '任务合规、成果精准、无拖延、团队协作。' },
+            { key: 'safety', label: '🛡️ 安全规范', max: 20, desc: '安全生产责任、用电合规、保密、归档。' },
+            { key: 'env', label: '🧽 环境整洁', max: 20, desc: '地面/桌面/文件归置、绿植、节约。' },
+            { key: 'extra', label: '🏅 附加项', max: 10, desc: '表彰/宣传投稿/突出成绩。' }
+        ];
+
+        let rounds = [], currentRoundId = null;
+        let dormRatings = [], deptRatings = [];
+        const DEVICE_ID_KEY = 'zm_device_id';
+        let deviceId = localStorage.getItem(DEVICE_ID_KEY);
+        if (!deviceId) { deviceId = 'dev_' + Date.now() + '_' + Math.random().toString(36).substr(2,10); localStorage.setItem(DEVICE_ID_KEY, deviceId); }
+
+        const API_BASE = '';
+
+        async function fetchData() {
+            const res = await fetch(API_BASE + '/api/data');
+            const data = await res.json();
+            rounds = data.rounds;
+            if (rounds.length) currentRoundId = rounds[rounds.length-1].id;
+            dormRatings = data.ratings.filter(r => r.type === 'dorm');
+            deptRatings = data.ratings.filter(r => r.type === 'dept');
+            updateRoundSelect();
+            renderAllCards();
+            renderCurrentResults();
+        }
+
+        function updateRoundSelect() {
+            const select = document.getElementById('roundSelect');
+            select.innerHTML = '';
+            rounds.slice().reverse().forEach(r => {
+                const opt = document.createElement('option');
+                opt.value = r.id;
+                opt.textContent = `${r.name} (${new Date(r.createdAt).toLocaleDateString()})`;
+                if (r.id === currentRoundId) opt.selected = true;
+                select.appendChild(opt);
+            });
+        }
+
+        function hasRatedInCurrentRound(target, type) {
+            const ratings = type === 'dorm' ? dormRatings : deptRatings;
+            return ratings.some(r => r.roundId === currentRoundId && r.deviceId === deviceId && r.target === target);
+        }
+
+        function renderDormCards() {
+            const container = document.getElementById('dorm-list');
+            let html = '';
+            DORM_LIST.forEach(dorm => {
+                const rated = hasRatedInCurrentRound(dorm, 'dorm');
+                html += `<div class="score-card"><div class="card-header"><span class="card-title">🚪 ${dorm} 宿舍</span><span class="max-hint">总分100 ${rated?'<span class="rated-badge">✅ 本轮已评</span>':''}</span></div><div class="criteria-group">`;
+                DORM_CRITERIA.forEach((c,idx) => {
+                    html += `<div class="criteria-item" style="border-left-color: ${idx===0?'#2c7da0':(idx===1?'#2a9d8f':(idx===2?'#e9c46a':'#f4a261'))};"><div class="criteria-label"><span>${c.label}</span><span class="max-badge">满分 ${c.max}</span></div><div class="criteria-desc">📋 ${c.desc}</div><div class="score-input-area"><input type="number" class="dorm-score-input" data-dorm="${dorm}" data-criteria="${c.key}" min="0" max="${c.max}" step="0.5" value="${c.max}" ${rated?'disabled':''}><span>/${c.max}</span></div></div>`;
+                });
+                html += `</div><div class="rater-info"><button class="submit-btn dorm-submit-btn" data-dorm="${dorm}" ${rated?'disabled':''}>✓ 提交评分</button> ${rated?'<span style="color:#b45309;">您在本轮已为此宿舍评分</span>':'<span style="color:#64748b;">每人限评一次</span>'}</div></div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function renderDeptCards() {
+            const container = document.getElementById('dept-list');
+            let html = '';
+            DEPT_LIST.forEach(dept => {
+                const rated = hasRatedInCurrentRound(dept, 'dept');
+                html += `<div class="score-card"><div class="card-header"><span class="card-title">📂 ${dept}</span><span class="max-hint">总分100 ${rated?'<span class="rated-badge">✅ 本轮已评</span>':''}</span></div><div class="criteria-group">`;
+                DEPT_CRITERIA.forEach((c,idx) => {
+                    html += `<div class="criteria-item" style="border-left-color: ${idx===0?'#1e6091':(idx===1?'#2c7da0':(idx===2?'#52b788':'#e76f51'))};"><div class="criteria-label"><span>${c.label}</span><span class="max-badge">满分 ${c.max}</span></div><div class="criteria-desc">📌 ${c.desc}</div><div class="score-input-area"><input type="number" class="dept-score-input" data-dept="${dept}" data-criteria="${c.key}" min="0" max="${c.max}" step="0.5" value="${c.max}" ${rated?'disabled':''}><span>/${c.max}</span></div></div>`;
+                });
+                html += `</div><div class="rater-info"><button class="submit-btn dept-submit-btn" data-dept="${dept}" ${rated?'disabled':''}>✓ 提交评分</button> ${rated?'<span style="color:#b45309;">您在本轮已为此部门评分</span>':'<span style="color:#64748b;">每人限评一次</span>'}</div></div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function renderAllCards() { renderDormCards(); renderDeptCards(); }
+
+        async function submitRating(target, type, scores, total) {
+            const res = await fetch(API_BASE + '/api/ratings', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ roundId: currentRoundId, deviceId, target, type, scores, total })
+            });
+            if (!res.ok) { const err = await res.json(); alert(err.error); return false; }
+            return await res.json();
+        }
+
+        document.addEventListener('click', async e => {
+            if (e.target.closest('.dorm-submit-btn')) {
+                const btn = e.target.closest('.dorm-submit-btn');
+                if (btn.disabled) return;
+                const dorm = btn.dataset.dorm;
+                const card = btn.closest('.score-card');
+                const inputs = card.querySelectorAll('.dorm-score-input');
+                const scores = {}; let total = 0;
+                inputs.forEach(inp => {
+                    const crit = inp.dataset.criteria;
+                    let val = parseFloat(inp.value); if(isNaN(val)) val=0;
+                    const max = DORM_CRITERIA.find(c=>c.key===crit)?.max||0;
+                    val = Math.min(max, Math.max(0,val)); scores[crit] = val; inp.value = val;
+                    total += val;
+                });
+                const success = await submitRating(dorm, 'dorm', scores, Math.round(total*10)/10);
+                if (success) { await fetchData(); alert(`✅ ${dorm} 评分成功！`); }
+            }
+            if (e.target.closest('.dept-submit-btn')) {
+                const btn = e.target.closest('.dept-submit-btn');
+                if (btn.disabled) return;
+                const dept = btn.dataset.dept;
+                const card = btn.closest('.score-card');
+                const inputs = card.querySelectorAll('.dept-score-input');
+                const scores = {}; let total = 0;
+                inputs.forEach(inp => {
+                    const crit = inp.dataset.criteria;
+                    let val = parseFloat(inp.value); if(isNaN(val)) val=0;
+                    const max = DEPT_CRITERIA.find(c=>c.key===crit)?.max||0;
+                    val = Math.min(max, Math.max(0,val)); scores[crit] = val; inp.value = val;
+                    total += val;
+                });
+                const success = await submitRating(dept, 'dept', scores, Math.round(total*10)/10);
+                if (success) { await fetchData(); alert(`✅ ${dept} 评分成功！`); }
+            }
+            if (e.target.closest('.tab-btn')) {
+                document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+                e.target.closest('.tab-btn').classList.add('active');
+                const tab = e.target.closest('.tab-btn').dataset.tab;
+                document.getElementById('panel-dorm').classList.toggle('active', tab==='dorm');
+                document.getElementById('panel-dept').classList.toggle('active', tab==='dept');
+            }
+        });
+
+        document.getElementById('roundSelect').addEventListener('change', e => {
+            currentRoundId = e.target.value;
+            renderAllCards();
+            renderCurrentResults();
+        });
+
+        function computeRoundAvg(ratings, targetList, criteriaKeys, roundId) {
+            const filtered = ratings.filter(r => r.roundId === roundId);
+            const map = new Map(); targetList.forEach(t => map.set(t, { count:0, sumTotal:0, sumDetails:{} }));
+            criteriaKeys.forEach(k => targetList.forEach(t => map.get(t).sumDetails[k]=0));
+            filtered.forEach(r => {
+                const t = r.target; if(!map.has(t)) return;
+                const entry = map.get(t); entry.count++; entry.sumTotal += r.total;
+                criteriaKeys.forEach(k => { entry.sumDetails[k] += (r.scores?.[k]||0); });
+            });
+            const result = [];
+            for (let [target, data] of map.entries()) {
+                if (data.count===0) result.push({ target, count:0, avgTotal:0, avgDetails:{} });
+                else {
+                    const avgTotal = data.sumTotal / data.count;
+                    const avgDetails = {};
+                    criteriaKeys.forEach(k => avgDetails[k] = data.sumDetails[k]/data.count);
+                    result.push({ target, count: data.count, avgTotal, avgDetails });
+                }
+            }
+            return result.sort((a,b) => b.avgTotal - a.avgTotal);
+        }
+
+        function renderDormResult() {
+            const cont = document.getElementById('dorm-result-container');
+            const keys = ['safety','env','culture','extra'];
+            const avgs = computeRoundAvg(dormRatings, DORM_LIST, keys, currentRoundId);
+            if (!avgs.length || avgs.every(a=>a.count===0)) { cont.innerHTML='<div style="padding:16px;">本轮暂无评分</div>'; return; }
+            let html = `<table class="result-table"><thead><tr><th>宿舍</th><th>评分人数</th><th>安全</th><th>环境</th><th>文化</th><th>附加</th><th>总分</th></tr></thead><tbody>`;
+            avgs.forEach((item,i) => {
+                html += `<tr ${i===0?'style="background:#fff9e6;"':''}><td><strong>${item.target}</strong></td><td>${item.count}</td>`;
+                if (item.count===0) html += `<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>`;
+                else { const ad=item.avgDetails; html += `<td>${ad.safety.toFixed(1)}</td><td>${ad.env.toFixed(1)}</td><td>${ad.culture.toFixed(1)}</td><td>${ad.extra.toFixed(1)}</td><td class="avg-score">${item.avgTotal.toFixed(1)}</td>`; }
+                html += `</tr>`;
+            });
+            html += `</tbody></table><div class="note">🏆 本轮领先: ${avgs[0]?.target||'—'} (${avgs[0]?.avgTotal.toFixed(1)||0})</div>`;
+            cont.innerHTML = html;
+        }
+
+        function renderDeptResult() {
+            const cont = document.getElementById('dept-result-container');
+            const keys = ['work','safety','env','extra'];
+            const avgs = computeRoundAvg(deptRatings, DEPT_LIST, keys, currentRoundId);
+            if (!avgs.length || avgs.every(a=>a.count===0)) { cont.innerHTML='<div style="padding:16px;">本轮暂无评分</div>'; return; }
+            let html = `<table class="result-table"><thead><tr><th>部门</th><th>评分人数</th><th>工作</th><th>安全</th><th>环境</th><th>附加</th><th>总分</th></tr></thead><tbody>`;
+            avgs.forEach((item,i) => {
+                html += `<tr ${i===0?'style="background:#fff9e6;"':''}><td><strong>${item.target}</strong></td><td>${item.count}</td>`;
+                if (item.count===0) html += `<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>`;
+                else { const ad=item.avgDetails; html += `<td>${ad.work.toFixed(1)}</td><td>${ad.safety.toFixed(1)}</td><td>${ad.env.toFixed(1)}</td><td>${ad.extra.toFixed(1)}</td><td class="avg-score">${item.avgTotal.toFixed(1)}</td>`; }
+                html += `</tr>`;
+            });
+            html += `</tbody></table><div class="note">🏅 本轮领先: ${avgs[0]?.target||'—'} (${avgs[0]?.avgTotal.toFixed(1)||0})</div>`;
+            cont.innerHTML = html;
+        }
+
+        function renderCurrentResults() { renderDormResult(); renderDeptResult(); }
+
+        fetchData();
+    })();
+</script>
+</body>
+</html>
